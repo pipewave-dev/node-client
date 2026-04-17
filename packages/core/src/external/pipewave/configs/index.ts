@@ -15,9 +15,17 @@ export interface WebsocketConfig {
 export interface WebsocketMessage {
     Id: string
     ReturnToId: string
-    MsgType: string
+    MsgType: string,
     Data: Uint8Array
     Error: string
+}
+
+
+export const HEARTBEAT_MSG_TYPE = new Uint8Array([202]);
+export const HEARTBEAT_ACK_TYPE = new Uint8Array([203]);
+export interface PrivateWebsocketMessage {
+    MsgType: Uint8Array,
+    Data: Uint8Array
 }
 export interface WebsocketEventHandler {
     onOpen?: () => Promise<void>;

@@ -1,10 +1,13 @@
 import { decode, encode } from '@msgpack/msgpack'
 import { toAppError, Unexpected } from '../../../../error'
 import type { RestClients } from '../../clients'
-import type { WebsocketConfig, WebsocketMessage } from '../../configs'
+import type { PrivateWebsocketMessage, WebsocketConfig, WebsocketMessage } from '../../configs'
+import {
+    HEARTBEAT_MSG_TYPE,
+    HEARTBEAT_ACK_TYPE
+} from '../../configs';
 import { WsStatus } from '../websocket'
 
-const HEARTBEAT_MSG_TYPE = "<3"
 
 export class LongPollingService {
     private isConnected: boolean = false
@@ -63,12 +66,12 @@ export class LongPollingService {
         this.startPollLoop()
     }
 
-    public async send(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Promise<void> {
+    private async sendAny(body: Uint8Array<ArrayBuffer>
+    ): Promise<void> {
         if (!this.isConnected) {
             throw new Unexpected('LongPolling is not connected')
         }
         const headers = await this.client.getAuthHeaders()
-        const body = packMessage(data)
         const res = await fetch(`${this.client.httpBaseUrl}/lp-send`, {
             method: 'POST',
             headers: {
@@ -84,6 +87,14 @@ export class LongPollingService {
         if (!res.ok) {
             throw toAppError(new Error(`lp-send failed: ${res.status}`))
         }
+    }
+
+    private async privateSend(data: PrivateWebsocketMessage): Promise<void> {
+        await this.sendAny(PrivatePack(data))
+    }
+
+    public async send(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Promise<void> {
+        await this.sendAny(Pack(data))
     }
 
     private stopLoop() {
@@ -161,7 +172,7 @@ export class LongPollingService {
     private async processMessages(messages: Uint8Array[]) {
         for (const bytes of messages) {
             try {
-                const unpacked = unpackMessage(bytes)
+                const unpacked = Unpack(bytes)
                 if (unpacked.t === HEARTBEAT_MSG_TYPE) continue
                 if (unpacked.a) {
                     this.sendAck(unpacked.a)
@@ -170,7 +181,7 @@ export class LongPollingService {
                 await this.params.eventHandler.onData({
                     Id: unpacked.i,
                     ReturnToId: unpacked.r,
-                    MsgType: unpacked.t,
+                    MsgType: unpacked.t as string,
                     Data: unpacked.b,
                     Error: unpacked.e,
                 })
@@ -181,7 +192,7 @@ export class LongPollingService {
     }
 
     private sendAck(ackId: string): void {
-        this.send({ Id: '', MsgType: '__ack__', Data: new TextEncoder().encode(ackId) }).catch(() => { })
+        this.privateSend({ MsgType: HEARTBEAT_ACK_TYPE, Data: new TextEncoder().encode(ackId) }).catch(() => { })
     }
 
     private async handleSessionGone() {
@@ -208,21 +219,26 @@ export class LongPollingService {
     }
 }
 
-function packMessage(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Uint8Array<ArrayBuffer> {
-    const encoded = encode({
+function Pack(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Uint8Array<ArrayBuffer> {
+    return encode({
         i: data.Id,
         t: data.MsgType,
         b: data.Data,
     })
-    // encode() always returns a regular ArrayBuffer at runtime — cast is safe
-    return encoded
+}
+function PrivatePack(data: PrivateWebsocketMessage): Uint8Array<ArrayBuffer> {
+    return encode({
+        t: data.MsgType,
+        b: data.Data,
+    })
 }
 
-function unpackMessage(data: Uint8Array) {
+
+function Unpack(data: Uint8Array) {
     return decode(data) as {
         i: string
         r: string
-        t: string
+        t: string | Uint8Array
         e: string
         b: Uint8Array
         a?: string

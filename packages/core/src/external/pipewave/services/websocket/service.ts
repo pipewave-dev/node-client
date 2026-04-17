@@ -1,10 +1,15 @@
 import type { RestClients } from '../../clients'
 import { encode, decode } from '@msgpack/msgpack';
 import { toAppError, Unexpected } from '../../../../error'
-import type { WebsocketConfig, WebsocketMessage } from '../../configs';
-
-const HEARTBEAT_MSG_TYPE = new Uint8Array([202]);
-
+import type {
+    PrivateWebsocketMessage,
+    WebsocketConfig,
+    WebsocketMessage,
+} from '../../configs';
+import {
+    HEARTBEAT_MSG_TYPE,
+    HEARTBEAT_ACK_TYPE
+} from '../../configs';
 
 export enum WsStatus {
     NOT_READY = "NOT_READY",
@@ -177,7 +182,18 @@ export class WebSocketService {
         }
     }
 
-    async send(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>) {
+    private async privateSend(data: PrivateWebsocketMessage) {
+        if (this.getStatus() !== WsStatus.READY) {
+            throw new Unexpected('WebSocket is not open')
+        }
+        try {
+            this.WebSocketClient?.send(PrivatePack(data))
+        } catch (error) {
+            throw toAppError(error)
+        }
+    }
+
+    async send(data: Pick<WebsocketMessage, "Id" | "MsgType" | "Data">) {
         if (this.getStatus() !== WsStatus.READY) {
             throw new Unexpected('WebSocket is not open')
         }
@@ -189,7 +205,7 @@ export class WebSocketService {
     }
 
     private sendAck(ackId: string): void {
-        this.send({ Id: '', MsgType: '__ack__', Data: new TextEncoder().encode(ackId) }).catch(() => { })
+        this.privateSend({ MsgType: HEARTBEAT_ACK_TYPE, Data: new TextEncoder().encode(ackId) }).catch(() => { })
     }
 
     close() {
@@ -242,6 +258,12 @@ export class WebSocketService {
 function Pack(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Uint8Array<ArrayBuffer> {
     return encode({
         i: data.Id,
+        t: data.MsgType,
+        b: data.Data,
+    })
+}
+function PrivatePack(data: PrivateWebsocketMessage): Uint8Array<ArrayBuffer> {
+    return encode({
         t: data.MsgType,
         b: data.Data,
     })
