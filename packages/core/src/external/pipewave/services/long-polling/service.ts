@@ -106,6 +106,19 @@ export class LongPollingService {
     private async startPollLoop() {
         this.isConnected = true
 
+        // /lp only accepts a signed anonymous instance id minted by
+        // /issue-tmp-token (it never mints one itself — see pipewave-gopkg
+        // ai-feedback/06). LP can be the very first transport used (e.g. a
+        // previous session already settled on LP via sessionStorage), so this
+        // call must happen here too, not just in the WebSocket path.
+        try {
+            await this.client.issueTmpToken()
+        } catch {
+            this.isConnected = false
+            await this.handlePollError()
+            return
+        }
+
         if (this.params.eventHandler.onOpen) {
             await this.params.eventHandler.onOpen()
         }

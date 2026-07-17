@@ -50,17 +50,8 @@ export class WebSocketService {
 
     private async connect() {
         try {
-            const headers = await this.client.getAuthHeaders()
-            const response = await fetch(`${this.client.httpBaseUrl}/issue-tmp-token`, {
-                method: "POST",
-                headers: headers,
-                redirect: "manual"
-            })
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`)
-            }
-            const tmpToken = await response.text()
-            this.WebSocketClient = new WebSocket(`${this.client.wsBaseUrl}/gw?tk=${tmpToken}`)
+            const { connToken } = await this.client.issueTmpToken()
+            this.WebSocketClient = new WebSocket(`${this.client.wsBaseUrl}/gw?tk=${connToken}`)
             this.WebSocketClient.binaryType = "arraybuffer";
 
             this.WebSocketClient.onopen = async () => {
