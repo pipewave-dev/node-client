@@ -1,0 +1,60 @@
+# Publishes @pipewave/{core,react,vanilla,vue} to the local Verdaccio
+# registry (https://verdaccio.localsvc.dev.example.com by default).
+#
+# Do not run `docker compose up` on this file directly - the registry
+# host, auth token, and mkcert CA path have to be resolved on the host
+# first (the sandboxed values differ per machine). Use the wrapper:
+#
+#   ./scripts/publish/publish-to-verdaccio.sh
+#
+# which reads the token for the registry host straight out of ~/.npmrc,
+# locates the mkcert root CA via `mkcert -CAROOT`, and exports the env
+# vars this file needs before invoking compose.
+services:
+  publish:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    environment:
+      - VERDACCIO_REGISTRY_URL=${VERDACCIO_REGISTRY_URL:?set by publish-to-verdaccio.sh}
+      # trust the local Caddy CA (which issues the registry's cert) for TLS to
+      # *.dev.example.com without disabling verification for anything else.
+      - NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/registry-rootCA.pem
+    volumes:
+      # full repo, read-write, so pnpm can install/build in place
+      - .:/app
+      # anonymous volumes so the container gets its own Linux node_modules
+      # instead of reusing (and corrupting) the host's macOS pnpm symlinks
+      - /app/node_modules
+      - /app/packages/core/node_modules
+      - /app/packages/react/node_modules
+      - /app/packages/vanilla/node_modules
+      - /app/packages/vue/node_modules
+      # generated locally by publish-to-verdaccio.sh (gitignored via
+      # *.local); overlays just this one file, the committed .npmrc
+      # (pointed at registry.npmjs.org) is never touched
+      - ./.npmrc.verdaccio.local:/app/.npmrc:ro
+      # registry's root CA (local Caddy authority), read-only
+      - ${REGISTRY_CA_FILE:?set by publish-to-verdaccio.sh}:/usr/local/share/ca-certificates/registry-rootCA.pem:ro
+      # persist the pnpm content-addressable store across runs
+      - pnpm-store:/root/.local/share/pnpm/store
+    extra_hosts:
+      # dnsmasq on the host resolves *.dev.example.com to 127.0.0.1, which
+      # is the container's own loopback, not the host's - map the registry
+      # hostname straight to the host gateway instead so it resolves the
+      # way it does outside the container.
+      - "${VERDACCIO_REGISTRY_HOST:?set by publish-to-verdaccio.sh}:host-gateway"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        corepack enable
+        corepack prepare "pnpm@$$(node -p "require('./package.json').packageManager.split('@')[1]")" --activate
+        pnpm install --frozen-lockfile
+        pnpm build
+        for pkg in core react vanilla vue; do
+          echo "--- publishing @pipewave/$$pkg to $$VERDACCIO_REGISTRY_URL ---"
+          pnpm --filter "@pipewave/$$pkg" publish --registry "$$VERDACCIO_REGISTRY_URL" --access public --no-git-checks
+        done
+
+volumes:
+  pnpm-store:

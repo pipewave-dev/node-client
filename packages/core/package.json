@@ -1,41 +1,41 @@
 {
-    "name": "@pipewave/core",
-    "description": "Framework-agnostic Pipewave client runtime, transport, and schema helpers.",
-    "version": "0.0.1",
-    "type": "module",
-    "main": "./dist/index.es.js",
-    "module": "./dist/index.es.js",
-    "types": "./dist/index.d.ts",
-    "repository": {
-        "type": "git",
-        "url": "git+https://https://github.com/pipewave-dev/node-client.git"
-    },
-    "homepage": "https://https://github.com/pipewave-dev/node-client",
-    "bugs": {
-        "url": "https://https://github.com/pipewave-dev/node-client/issues"
-    },
-    "files": [
-        "dist"
-    ],
-    "exports": {
-        ".": {
-            "types": "./dist/index.d.ts",
-            "import": "./dist/index.es.js"
-        }
-    },
-    "publishConfig": {
-        "access": "public"
-    },
-    "scripts": {
-        "build": "vite build --config vite.config.ts",
-        "typecheck": "tsc -p tsconfig.json --noEmit"
-    },
-    "keywords": [
-        "pipewave",
-        "sdk",
-        "websocket",
-        "realtime",
-        "core"
-    ],
-    "sideEffects": false
+  "name": "@pipewave/core",
+  "description": "Framework-agnostic Pipewave client runtime, transport, and schema helpers.",
+  "version": "0.0.2",
+  "type": "module",
+  "main": "./dist/index.es.js",
+  "module": "./dist/index.es.js",
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://https://github.com/pipewave-dev/node-client.git"
+  },
+  "homepage": "https://https://github.com/pipewave-dev/node-client",
+  "bugs": {
+    "url": "https://https://github.com/pipewave-dev/node-client/issues"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vite build --config vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "pipewave",
+    "sdk",
+    "websocket",
+    "realtime",
+    "core"
+  ],
+  "sideEffects": false
 }
