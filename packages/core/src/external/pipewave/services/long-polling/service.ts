@@ -1,9 +1,15 @@
-import { decode, encode } from '@msgpack/msgpack'
+// The /lp poll response batches zero or more per-message frames into a
+// single HTTP body using a msgpack-encoded array of opaque byte strings
+// (see pipewave-gopkg core/service/websocket/mediator/delivery/3.long_polling.go
+// writeLPResponse). That outer batch envelope is intentionally NOT part of
+// wire-protocol-v1 and is unchanged — only each individual element (and the
+// /lp-send request body) is a wire-v1 frame, decoded/encoded via wire.ts.
+import { decode } from '@msgpack/msgpack'
+import { encodeFrame, decodeFrame, CONTROL_HEARTBEAT } from '../websocket/wire'
 import { toAppError, Unexpected } from '../../../../error'
 import type { RestClients } from '../../clients'
 import type { PrivateWebsocketMessage, WebsocketConfig, WebsocketMessage } from '../../configs'
 import {
-    HEARTBEAT_MSG_TYPE,
     HEARTBEAT_ACK_TYPE
 } from '../../configs';
 import { WsStatus } from '../websocket'
@@ -186,7 +192,7 @@ export class LongPollingService {
         for (const bytes of messages) {
             try {
                 const unpacked = Unpack(bytes)
-                if (unpacked.t === HEARTBEAT_MSG_TYPE) continue
+                if (unpacked.control === CONTROL_HEARTBEAT) continue
                 if (unpacked.a) {
                     this.sendAck(unpacked.a)
                 }
@@ -233,27 +239,29 @@ export class LongPollingService {
 }
 
 function Pack(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Uint8Array<ArrayBuffer> {
-    return encode({
-        i: data.Id,
-        t: data.MsgType,
-        b: data.Data,
-    })
-}
-function PrivatePack(data: PrivateWebsocketMessage): Uint8Array<ArrayBuffer> {
-    return encode({
-        t: data.MsgType,
-        b: data.Data,
+    return encodeFrame({
+        id: data.Id,
+        msgType: data.MsgType as string,
+        binary: data.Data,
     })
 }
 
+function PrivatePack(data: PrivateWebsocketMessage): Uint8Array<ArrayBuffer> {
+    return encodeFrame({
+        controlCode: data.MsgType,
+        binary: data.Data,
+    })
+}
 
 function Unpack(data: Uint8Array) {
-    return decode(data) as {
-        i: string
-        r: string
-        t: string | Uint8Array
-        e: string
-        b: Uint8Array
-        a?: string
+    const f = decodeFrame(data)
+    return {
+        i: f.id,
+        r: f.responseToId,
+        t: f.msgType,
+        e: f.error,
+        b: f.binary,
+        a: f.ackId || undefined,
+        control: f.controlCode,
     }
 }

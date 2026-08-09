@@ -1,5 +1,5 @@
 import type { RestClients } from '../../clients'
-import { encode, decode } from '@msgpack/msgpack';
+import { encodeFrame, decodeFrame, CONTROL_HEARTBEAT } from './wire';
 import { toAppError, Unexpected } from '../../../../error'
 import type {
     PrivateWebsocketMessage,
@@ -7,7 +7,6 @@ import type {
     WebsocketMessage,
 } from '../../configs';
 import {
-    HEARTBEAT_MSG_TYPE,
     HEARTBEAT_ACK_TYPE
 } from '../../configs';
 
@@ -65,7 +64,7 @@ export class WebSocketService {
 
             this.WebSocketClient.onmessage = async (event: MessageEvent) => {
                 const data = Unpack(new Uint8Array(event.data))
-                if (data.t === HEARTBEAT_MSG_TYPE) {
+                if (data.control === CONTROL_HEARTBEAT) {
                     return
                 }
                 if (data.a) {
@@ -239,35 +238,36 @@ export class WebSocketService {
     // Should interval call every 30s
     private async sendHeartbeat() {
         try {
-            this.WebSocketClient?.send(encode({
-                t: HEARTBEAT_MSG_TYPE, // Heartbeat message type
-            }))
+            this.WebSocketClient?.send(encodeFrame({ controlCode: CONTROL_HEARTBEAT }))
         } catch {/**/ }
     }
 }
 
-function Pack(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Uint8Array<ArrayBuffer> {
-    return encode({
-        i: data.Id,
-        t: data.MsgType,
-        b: data.Data,
+function Pack(data: Pick<WebsocketMessage, 'Id' | 'MsgType' | 'Data'>): Uint8Array {
+    return encodeFrame({
+        id: data.Id,
+        msgType: data.MsgType as string,
+        binary: data.Data,
     })
 }
-function PrivatePack(data: PrivateWebsocketMessage): Uint8Array<ArrayBuffer> {
-    return encode({
-        t: data.MsgType,
-        b: data.Data,
+
+function PrivatePack(data: PrivateWebsocketMessage): Uint8Array {
+    return encodeFrame({
+        controlCode: data.MsgType,
+        binary: data.Data,
     })
 }
 
 function Unpack(data: Uint8Array) {
-    return decode(data) as {
-        i: string,
-        r: string,
-        t: string | Uint8Array,
-        e: string,
-        b: Uint8Array,
-        a?: string,
+    const f = decodeFrame(data)
+    return {
+        i: f.id,
+        r: f.responseToId,
+        t: f.msgType,
+        e: f.error,
+        b: f.binary,
+        a: f.ackId || undefined,
+        control: f.controlCode,
     }
 }
 

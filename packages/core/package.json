@@ -28,7 +28,8 @@
   },
   "scripts": {
     "build": "vite build --config vite.config.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "keywords": [
     "pipewave",
@@ -37,5 +38,9 @@
     "realtime",
     "core"
   ],
-  "sideEffects": false
+  "sideEffects": false,
+  "devDependencies": {
+    "@types/node": "^24.10.13",
+    "vitest": "^4.1.10"
+  }
 }
