@@ -82,4 +82,49 @@ describe("utf8 handling", () => {
     const f = encodeFrame({ msgType: "héllo", binary: new Uint8Array() });
     expect(decodeFrame(f).msgType).toBe("héllo");
   });
+
+  it("round-trips a 4-byte astral character msgType", () => {
+    const f = encodeFrame({ msgType: "🚀", binary: new Uint8Array() });
+    expect(decodeFrame(f).msgType).toBe("🚀");
+  });
+});
+
+describe("wire v1 accepts non-canonical frames (flag set, length 0)", () => {
+  // Go's decoder accepts a flag bit set with a declared length of 0 and
+  // decodes it to an empty field rather than rejecting it. TS MUST match —
+  // an attacker (or a slightly-off future server build) can send exactly
+  // this, and diverging here would mean TS and Go disagree on the same
+  // bytes. This pins that behavior so it can't regress via a future
+  // "tighten validation" refactor.
+
+  it("accepts id-flag set with id-length 0, decoding id to empty string", () => {
+    // 0x11 = version 1 | FLAG_ID; msgType len 1 ("t"); id len 0.
+    const bytes = new Uint8Array([0x11, 0x01, 0x74, 0x00]);
+    const f = decodeFrame(bytes);
+    expect(f.msgType).toBe("t");
+    expect(f.id).toBe("");
+  });
+
+  it("accepts error-flag set with a 2-byte error-length of 0, decoding error to empty string", () => {
+    // 0x81 = version 1 | FLAG_ERROR; msgType len 1 ("t"); error len 0x0000.
+    const bytes = new Uint8Array([0x81, 0x01, 0x74, 0x00, 0x00]);
+    const f = decodeFrame(bytes);
+    expect(f.msgType).toBe("t");
+    expect(f.error).toBe("");
+  });
+});
+
+describe("wire v1 encoder rejects fields exceeding length limits", () => {
+  it("rejects a msgType whose UTF-8 byte length exceeds 255 (JS .length is code-unit length, not byte length)", () => {
+    // "あ".repeat(100) is 100 UTF-16 code units but 300 UTF-8 bytes — this is
+    // exactly the trap where JS string .length diverges from wire byte
+    // length. Must be rejected, or the frame would be unparseable by Go.
+    const msgType = "あ".repeat(100);
+    expect(() => encodeFrame({ msgType, binary: new Uint8Array() })).toThrow();
+  });
+
+  it("rejects an error field exceeding 65535 bytes", () => {
+    const error = "e".repeat(65536);
+    expect(() => encodeFrame({ error, binary: new Uint8Array() })).toThrow();
+  });
 });

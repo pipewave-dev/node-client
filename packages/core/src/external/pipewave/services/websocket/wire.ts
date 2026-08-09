@@ -27,6 +27,12 @@ export interface Frame {
 }
 
 const encoder = new TextEncoder();
+// fatal: false matches Go's string([]byte) conversion, which never errors on
+// invalid UTF-8 — a decoder that threw here would diverge from Go on input
+// Go accepts. Residual asymmetry: JS substitutes invalid sequences with
+// U+FFFD, so decode(encode(x)) is not always byte-stable for invalid UTF-8
+// the way Go's is. Unobservable in practice: these fields are server-
+// generated ASCII (ids, msgTypes), never round-tripped from arbitrary bytes.
 const decoder = new TextDecoder("utf-8", { fatal: false });
 
 export function encodeFrame(input: Partial<Frame>): Uint8Array<ArrayBuffer> {
@@ -136,7 +142,12 @@ export function decodeFrame(data: Uint8Array): Frame {
     pos += n;
   }
 
-  // subarray is a view, not a copy.
+  // subarray is a view, not a copy: it aliases data's backing buffer. Callers
+  // must not mutate frame.binary, and should not retain it past the point
+  // data itself can be released — on the long-polling path in particular,
+  // `data` is one element sliced out of an entire msgpack-decoded batch
+  // buffer, so holding onto a single frame's `binary` keeps the WHOLE batch
+  // (every other message in that /lp response) alive in memory.
   if (pos < data.length) frame.binary = data.subarray(pos);
   return frame;
 }
