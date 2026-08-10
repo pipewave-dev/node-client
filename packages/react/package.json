@@ -8,11 +8,11 @@
   "types": "./dist/index.d.ts",
   "repository": {
     "type": "git",
-    "url": "git+https://https://github.com/pipewave-dev/node-client.git"
+    "url": "git+https://github.com/pipewave-dev/node-client.git"
   },
-  "homepage": "https://https://github.com/pipewave-dev/node-client",
+  "homepage": "https://github.com/pipewave-dev/node-client",
   "bugs": {
-    "url": "https://https://github.com/pipewave-dev/node-client/issues"
+    "url": "https://github.com/pipewave-dev/node-client/issues"
   },
   "files": [
     "dist"
