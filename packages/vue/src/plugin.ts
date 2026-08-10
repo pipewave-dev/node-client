@@ -1,4 +1,4 @@
-import { type App, ref, type InjectionKey, type Ref } from 'vue'
+import { type App, type Plugin, ref, type InjectionKey, type Ref } from 'vue'
 import {
     createPipewaveRuntime,
     type PipewaveConfigInput,
@@ -26,7 +26,7 @@ export const PipewaveStatusKey: InjectionKey<Ref<WsStatus>> = Symbol('pipewave-s
  * }))
  * app.mount('#app')
  */
-export function createPipewavePlugin(config: PipewaveConfigInput) {
+export function createPipewavePlugin(config: PipewaveConfigInput): Plugin {
     const runtime = createPipewaveRuntime(config)
     const handler = runtime.handler
     const api = runtime.api
@@ -35,10 +35,7 @@ export function createPipewavePlugin(config: PipewaveConfigInput) {
         install(app: App) {
             const status = ref<WsStatus>(api.getStatus())
 
-            handler.setOnOpen(async () => { status.value = api.getStatus() })
-            handler.setOnClose(async () => { status.value = api.getStatus() })
-            handler.setOnError(async (_error: Event) => { status.value = api.getStatus() })
-            handler.setOnMaxRetry(async (_reset: () => void) => { status.value = api.getStatus() })
+            handler.setOnStatusChange(async () => { status.value = api.getStatus() })
 
             app.provide(PipewaveApiKey, api)
             app.provide(PipewaveHandlerKey, handler)
