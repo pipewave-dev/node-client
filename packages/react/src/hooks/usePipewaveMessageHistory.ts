@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useStableEvent } from './useStableEvent'
+import { useEffect, useState } from 'react'
 import { usePipewaveWsEventHandler, usePipewaveWsApi } from '../context'
 
 interface MessageEntry<T> {
@@ -28,7 +29,7 @@ export function usePipewaveMessageHistory<T>(
 
     const wsHandler = usePipewaveWsEventHandler()
     const [messages, setMessages] = useState<MessageEntry<T>[]>([])
-    const decodeMessage = useEffectEvent((bytes: Uint8Array) => options.decode(bytes))
+    const decodeMessage = useStableEvent((bytes: Uint8Array) => options.decode(bytes))
     const maxSize = options.maxSize
 
     useEffect(() => {
@@ -44,7 +45,7 @@ export function usePipewaveMessageHistory<T>(
             })
         })
         return unsub
-    }, [wsHandler, msgType, maxSize])
+    }, [wsHandler, decodeMessage, msgType, maxSize])
 
     return messages
 }

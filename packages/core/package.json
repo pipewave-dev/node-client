@@ -1,7 +1,7 @@
 {
   "name": "@pipewave/core",
   "description": "Framework-agnostic Pipewave client runtime, transport, and schema helpers.",
-  "version": "0.0.2",
+  "version": "0.0.2-beta.2",
   "type": "module",
   "main": "./dist/index.es.js",
   "module": "./dist/index.es.js",

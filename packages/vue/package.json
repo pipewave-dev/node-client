@@ -1,7 +1,7 @@
 {
   "name": "@pipewave/vue",
   "description": "Vue adapter for the Pipewave client SDK.",
-  "version": "0.0.2",
+  "version": "0.0.2-beta.2",
   "type": "module",
   "main": "./dist/index.es.js",
   "module": "./dist/index.es.js",

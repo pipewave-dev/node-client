@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useStableEvent } from './useStableEvent'
+import { useEffect } from 'react'
 import { usePipewaveWsEventHandler, usePipewaveWsApi } from '../context'
 
 type ErrorHandler = (error: string, id: string) => Promise<void>
@@ -16,7 +17,7 @@ export function usePipewaveError(msgType: string, handler: ErrorHandler) {
     }, [wsApi])
 
     const wsHandler = usePipewaveWsEventHandler()
-    const onError = useEffectEvent(async (error: string, id: string) => {
+    const onError = useStableEvent(async (error: string, id: string) => {
         await handler(error, id)
     })
 
@@ -25,5 +26,5 @@ export function usePipewaveError(msgType: string, handler: ErrorHandler) {
             await onError(error, id)
         })
         return unsub
-    }, [wsHandler, msgType])
+    }, [wsHandler, onError, msgType])
 }

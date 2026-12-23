@@ -1,7 +1,7 @@
 {
   "name": "pipewave-sdk-workspace",
   "private": true,
-  "version": "0.0.2",
+  "version": "0.0.2-beta.2",
   "type": "module",
   "packageManager": "pnpm@10.32.1",
   "repository": {
@@ -27,7 +27,8 @@
     "publish:vue:dry": "pnpm --filter @pipewave/vue publish --dry-run --access public --no-git-checks",
     "publish:vanilla:dry": "pnpm --filter @pipewave/vanilla publish --dry-run --access public --no-git-checks",
     "publish:all:dry": "pnpm release:check && pnpm publish:core:dry && pnpm publish:react:dry && pnpm publish:vue:dry && pnpm publish:vanilla:dry",
-    "publish:all": "pnpm release:check && pnpm publish:core && pnpm publish:react && pnpm publish:vue && pnpm publish:vanilla"
+    "publish:all": "pnpm release:check && pnpm publish:core && pnpm publish:react && pnpm publish:vue && pnpm publish:vanilla",
+    "test": "pnpm -r --filter './packages/*' --if-present test"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
