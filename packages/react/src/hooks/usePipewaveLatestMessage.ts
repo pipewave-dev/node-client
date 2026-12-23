@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useStableEvent } from './useStableEvent'
+import { useEffect, useState } from 'react'
 import { usePipewaveWsEventHandler, usePipewaveWsApi } from '../context'
 
 interface LatestMessage<T> {
@@ -26,7 +27,7 @@ export function usePipewaveLatestMessage<T>(
 
     const wsHandler = usePipewaveWsEventHandler()
     const [latest, setLatest] = useState<LatestMessage<T> | null>(null)
-    const decodeLatestMessage = useEffectEvent((bytes: Uint8Array) => options.decode(bytes))
+    const decodeLatestMessage = useStableEvent((bytes: Uint8Array) => options.decode(bytes))
 
     useEffect(() => {
         const unsub = wsHandler.onMsgType(msgType, async (data, id) => {
@@ -38,7 +39,7 @@ export function usePipewaveLatestMessage<T>(
             })
         })
         return unsub
-    }, [wsHandler, msgType])
+    }, [wsHandler, decodeLatestMessage, msgType])
 
     return latest
 }

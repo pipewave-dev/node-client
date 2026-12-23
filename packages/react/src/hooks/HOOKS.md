@@ -1,6 +1,6 @@
 # Pipewave React Hooks
 
-Tài liệu hướng dẫn sử dụng các hooks trong thư viện `pipewave-react`.
+Tài liệu hướng dẫn sử dụng các hooks trong package `@pipewave/react`.
 
 ---
 

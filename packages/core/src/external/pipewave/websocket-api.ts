@@ -15,6 +15,7 @@ class WebsocketApi {
     private transportLocked: boolean = false
     private disconnectTimer: ReturnType<typeof setTimeout> | null = null
     private static readonly DISCONNECT_GRACE_MS = 3000
+    private lastStatus: WsStatus | null = null
 
     constructor({ restConfig, websocketConfig }: { restConfig: RestConfig, websocketConfig: WebsocketConfig }) {
         if (!websocketConfig.instanceID) {
@@ -23,9 +24,11 @@ class WebsocketApi {
         this.clients = new RestClients(restConfig, websocketConfig.instanceID())
         this.wsConfig = websocketConfig
 
-        const wsConfig = websocketConfig.enableLongPollingFallback
-            ? this.wrapConfigForFallback(websocketConfig)
-            : websocketConfig
+        const wsConfig = this.wrapConfigForStatusChange(
+            websocketConfig.enableLongPollingFallback
+                ? this.wrapConfigForFallback(websocketConfig)
+                : websocketConfig,
+        )
 
         this.websocketSvc = new WebSocketService(this.clients, wsConfig)
 
@@ -39,6 +42,22 @@ class WebsocketApi {
         if (savedTransport === 'lp') {
             this.switchToLongPolling()
         }
+    }
+
+    /**
+     * Re-reads the derived status and notifies `onStatusChange` if it moved.
+     *
+     * `getStatus()` is computed from the socket's `readyState` rather than
+     * stored, so there is no single assignment point to hook. Instead every
+     * lifecycle event that can move the status calls this, and the last-seen
+     * value dedupes the events that did not actually change anything.
+     */
+    private emitStatusChange(): void {
+        const status = this.getStatus()
+        if (status === this.lastStatus) return
+
+        this.lastStatus = status
+        this.wsConfig.eventHandler.onStatusChange?.(status)?.catch(() => {})
     }
 
     private getSavedTransport(): 'ws' | 'lp' | null {
@@ -85,6 +104,44 @@ class WebsocketApi {
         }
     }
 
+    /**
+     * Wraps the event handler so every lifecycle event that can move the
+     * connection status re-evaluates it and fires `onStatusChange`.
+     *
+     * The user handler still runs first, so `onStatusChange` observers see a
+     * status consistent with what `onOpen`/`onClose`/... already reported.
+     */
+    private wrapConfigForStatusChange(cfg: WebsocketConfig): WebsocketConfig {
+        const { onOpen, onClose, onError, onMaxRetry, onReconnect } = cfg.eventHandler
+
+        return {
+            ...cfg,
+            eventHandler: {
+                ...cfg.eventHandler,
+                onOpen: async () => {
+                    await onOpen?.()
+                    this.emitStatusChange()
+                },
+                onClose: async () => {
+                    await onClose?.()
+                    this.emitStatusChange()
+                },
+                onError: async (error: Event) => {
+                    await onError?.(error)
+                    this.emitStatusChange()
+                },
+                onMaxRetry: async (resetRetryCount: () => void) => {
+                    await onMaxRetry?.(resetRetryCount)
+                    this.emitStatusChange()
+                },
+                onReconnect: async (attempt: number) => {
+                    await onReconnect?.(attempt)
+                    this.emitStatusChange()
+                },
+            },
+        }
+    }
+
     private switchToLongPolling() {
         if (this.activeTransport === 'lp') return
 
@@ -94,7 +151,7 @@ class WebsocketApi {
         }
 
         // LP onMaxRetry falls back to the original user-provided handler
-        const lpConfig: WebsocketConfig = {
+        const lpConfig: WebsocketConfig = this.wrapConfigForStatusChange({
             ...this.wsConfig,
             eventHandler: {
                 ...this.wsConfig.eventHandler,
@@ -106,7 +163,7 @@ class WebsocketApi {
                 },
                 onMaxRetry: this.wsConfig.eventHandler.onMaxRetry,
             },
-        }
+        })
 
         this.lpSvc = new LongPollingService(this.clients, lpConfig)
         if (this.useCount > 0) {
@@ -114,6 +171,7 @@ class WebsocketApi {
         }
         this.lpSvc.enableKeepAlive()
         this.lpSvc.connect()
+        this.emitStatusChange()
     }
 
     private get activeSvc(): WebSocketService | LongPollingService {
@@ -142,6 +200,7 @@ class WebsocketApi {
     public resetRetryCount() {
         if (this.activeSvc.getStatus() === WsStatus.SUSPEND) {
             this.activeSvc.resetRetryCount()
+            this.emitStatusChange()
         }
     }
 
@@ -158,6 +217,7 @@ class WebsocketApi {
                 this.websocketSvc.enableKeepAlive()
                 this.websocketSvc.WsConnection()
             }
+            this.emitStatusChange()
         }
         this.pushUseCount()
     }
@@ -169,6 +229,7 @@ class WebsocketApi {
                 this.disconnectTimer = null
                 if (this.useCount === 0) {
                     this.activeSvc.close()
+                    this.emitStatusChange()
                 }
             }, WebsocketApi.DISCONNECT_GRACE_MS)
         }
@@ -176,6 +237,11 @@ class WebsocketApi {
 
 
     public reconnect() {
+        this.doReconnect()
+        this.emitStatusChange()
+    }
+
+    private doReconnect() {
         const forceLongPolling = typeof window !== 'undefined' && window.localStorage?.getItem('FORCE_LONG_POLLING') === 'true'
 
         if (forceLongPolling) {
@@ -224,6 +290,7 @@ class WebsocketApi {
      */
     public debugForceDisconnect(): void {
         this.activeSvc.debugForceClose()
+        this.emitStatusChange()
     }
 
     /**
@@ -233,6 +300,7 @@ class WebsocketApi {
      */
     public debugForceConnect(): void {
         this.activeSvc.debugForceConnect()
+        this.emitStatusChange()
     }
 
     public send({ id, msgType, data }: { id: string, msgType: string, data: Uint8Array }): Promise<void> {

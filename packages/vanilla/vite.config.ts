@@ -9,6 +9,9 @@ export default defineConfig({
       include: ["src/**/*.ts"],
       insertTypesEntry: true,
       rollupTypes: false,
+      // Keep `@pipewave/core` as a package import in the emitted .d.ts. Without this the
+      // tsconfig path mapping is rewritten to `../../core/src`, which is not published.
+      aliasesExclude: ["@pipewave/core"],
     }),
   ],
   build: {

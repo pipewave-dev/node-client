@@ -21,10 +21,13 @@ export interface WebsocketMessage {
 }
 
 
-export const HEARTBEAT_MSG_TYPE = new Uint8Array([202]);
-export const HEARTBEAT_ACK_TYPE = new Uint8Array([203]);
+// Control-frame codes; see wire.ts. Numbers, not Uint8Array — the previous
+// values could only be compared by reference, so heartbeat detection in
+// service.ts never matched.
+export const HEARTBEAT_MSG_TYPE = 0xca;
+export const HEARTBEAT_ACK_TYPE = 0xcb;
 export interface PrivateWebsocketMessage {
-    MsgType: Uint8Array,
+    MsgType: number,
     Data: Uint8Array
 }
 export interface WebsocketEventHandler {

@@ -1,44 +1,44 @@
 {
-    "name": "@pipewave/vanilla",
-    "description": "Vanilla JavaScript adapter for the Pipewave client SDK.",
-    "version": "0.0.1",
-    "type": "module",
-    "main": "./dist/index.es.js",
-    "module": "./dist/index.es.js",
-    "types": "./dist/index.d.ts",
-    "repository": {
-        "type": "git",
-        "url": "git+https://https://github.com/pipewave-dev/node-client.git"
-    },
-    "homepage": "https://https://github.com/pipewave-dev/node-client",
-    "bugs": {
-        "url": "https://https://github.com/pipewave-dev/node-client/issues"
-    },
-    "files": [
-        "dist"
-    ],
-    "exports": {
-        ".": {
-            "types": "./dist/index.d.ts",
-            "import": "./dist/index.es.js"
-        }
-    },
-    "publishConfig": {
-        "access": "public"
-    },
-    "scripts": {
-        "build": "vite build --config vite.config.ts",
-        "typecheck": "tsc -p tsconfig.json --noEmit"
-    },
-    "dependencies": {
-        "@pipewave/core": "workspace:^"
-    },
-    "keywords": [
-        "pipewave",
-        "sdk",
-        "vanilla",
-        "websocket",
-        "realtime"
-    ],
-    "sideEffects": false
+  "name": "@pipewave/vanilla",
+  "description": "Vanilla JavaScript adapter for the Pipewave client SDK.",
+  "version": "0.0.2-beta.2",
+  "type": "module",
+  "main": "./dist/index.es.js",
+  "module": "./dist/index.es.js",
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pipewave-dev/node-client.git"
+  },
+  "homepage": "https://github.com/pipewave-dev/node-client",
+  "bugs": {
+    "url": "https://github.com/pipewave-dev/node-client/issues"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vite build --config vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@pipewave/core": "workspace:^"
+  },
+  "keywords": [
+    "pipewave",
+    "sdk",
+    "vanilla",
+    "websocket",
+    "realtime"
+  ],
+  "sideEffects": false
 }

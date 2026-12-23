@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useStableEvent } from './useStableEvent'
+import { useEffect } from 'react'
 import { usePipewaveWsEventHandler, usePipewaveWsApi } from '../context'
 
 type DataHandler = (data: Uint8Array, id: string) => Promise<void>
@@ -16,7 +17,7 @@ export function usePipewaveMessage(msgType: string, handler: DataHandler) {
     }, [wsApi])
 
     const wsHandler = usePipewaveWsEventHandler()
-    const onMessage = useEffectEvent(async (data: Uint8Array, id: string) => {
+    const onMessage = useStableEvent(async (data: Uint8Array, id: string) => {
         await handler(data, id)
     })
 
@@ -25,5 +26,5 @@ export function usePipewaveMessage(msgType: string, handler: DataHandler) {
             await onMessage(data, id)
         })
         return unsub
-    }, [wsHandler, msgType])
+    }, [wsHandler, onMessage, msgType])
 }

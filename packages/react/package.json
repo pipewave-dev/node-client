@@ -1,48 +1,59 @@
 {
-    "name": "@pipewave/react",
-    "description": "React adapter for the Pipewave client SDK.",
-    "version": "0.0.1",
-    "type": "module",
-    "main": "./dist/index.es.js",
-    "module": "./dist/index.es.js",
-    "types": "./dist/index.d.ts",
-    "repository": {
-        "type": "git",
-        "url": "git+https://https://github.com/pipewave-dev/node-client.git"
-    },
-    "homepage": "https://https://github.com/pipewave-dev/node-client",
-    "bugs": {
-        "url": "https://https://github.com/pipewave-dev/node-client/issues"
-    },
-    "files": [
-        "dist"
-    ],
-    "exports": {
-        ".": {
-            "types": "./dist/index.d.ts",
-            "import": "./dist/index.es.js"
-        }
-    },
-    "publishConfig": {
-        "access": "public"
-    },
-    "scripts": {
-        "build": "vite build --config vite.config.ts",
-        "typecheck": "tsc -p tsconfig.json --noEmit"
-    },
-    "peerDependencies": {
-        "react": "^19.0.0 || ^20.0.0",
-        "react-dom": "^19.0.0 || ^20.0.0"
-    },
-    "dependencies": {
-        "@pipewave/core": "workspace:^"
-    },
-    "keywords": [
-        "pipewave",
-        "sdk",
-        "react",
-        "websocket",
-        "realtime"
-    ],
-    "sideEffects": false
+  "name": "@pipewave/react",
+  "description": "React adapter for the Pipewave client SDK.",
+  "version": "0.0.2-beta.2",
+  "type": "module",
+  "main": "./dist/index.es.js",
+  "module": "./dist/index.es.js",
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pipewave-dev/node-client.git"
+  },
+  "homepage": "https://github.com/pipewave-dev/node-client",
+  "bugs": {
+    "url": "https://github.com/pipewave-dev/node-client/issues"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vite build --config vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "react": "^17.0.0 || ^18.0.0 || ^19.0.0 || ^20.0.0",
+    "react-dom": "^17.0.0 || ^18.0.0 || ^19.0.0 || ^20.0.0"
+  },
+  "dependencies": {
+    "@pipewave/core": "workspace:^"
+  },
+  "keywords": [
+    "pipewave",
+    "sdk",
+    "react",
+    "websocket",
+    "realtime"
+  ],
+  "sideEffects": false,
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.1.0",
+    "react-17": "npm:react@17.0.2",
+    "react-dom-17": "npm:react-dom@17.0.2",
+    "react-18": "npm:react@18.3.1",
+    "react-dom-18": "npm:react-dom@18.3.1",
+    "react-19.0": "npm:react@19.0.0",
+    "react-dom-19.0": "npm:react-dom@19.0.0"
+  }
 }

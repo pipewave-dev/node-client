@@ -1,6 +1,7 @@
+import { useStableEvent } from './useStableEvent'
 import { usePipewaveWsApi, usePipewaveWsEventHandler } from "../context";
 import { useConnectionStatus } from "../context/connectionStatusContext";
-import { useCallback, useEffect, useEffectEvent } from "react";
+import { useCallback, useEffect } from "react";
 
 // OnMessage is a record of key is message type and value is data handler
 export type OnMessage = Record<string, DataHandler>
@@ -22,12 +23,12 @@ export function usePipewave(onMessage?: OnMessage, onDataError?: OnError) {
     const wsHandler = usePipewaveWsEventHandler()
     const { status } = useConnectionStatus()
 
-    const handleMessage = useEffectEvent(async (msgType: string, data: Uint8Array, id: string) => {
+    const handleMessage = useStableEvent(async (msgType: string, data: Uint8Array, id: string) => {
         const handler = onMessage?.[msgType]
         if (handler) await handler(data, id)
     })
 
-    const handleDataError = useEffectEvent(async (msgType: string, error: string, id: string) => {
+    const handleDataError = useStableEvent(async (msgType: string, error: string, id: string) => {
         const handler = onDataError?.[msgType]
         if (handler) await handler(error, id)
     })
@@ -50,7 +51,7 @@ export function usePipewave(onMessage?: OnMessage, onDataError?: OnError) {
         return () => fns.forEach(fn => fn())
         // Re-register only when handler keys change, not values
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [wsHandler, onMessage && Object.keys(onMessage).sort().join(',')])
+    }, [wsHandler, handleMessage, onMessage && Object.keys(onMessage).sort().join(',')])
 
     // Separate effect for error handlers: re-subscribes when handler keys change
     // without triggering WebSocket reconnection
@@ -63,7 +64,7 @@ export function usePipewave(onMessage?: OnMessage, onDataError?: OnError) {
         )
         return () => fns.forEach(fn => fn())
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [wsHandler, onDataError && Object.keys(onDataError).sort().join(',')])
+    }, [wsHandler, handleDataError, onDataError && Object.keys(onDataError).sort().join(',')])
 
     const send = useCallback(
         (args: {
