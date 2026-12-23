@@ -21,7 +21,7 @@ export const PipewaveStatusKey: InjectionKey<Ref<WsStatus>> = Symbol('pipewave-s
  *
  * const app = createApp(App)
  * app.use(createPipewavePlugin({
- *   backendEndpoint: 'https://api.example.com',
+ *   backendEndpoint: 'api.example.com',
  *   getAccessToken: () => Promise.resolve(localStorage.getItem('token') ?? ''),
  * }))
  * app.mount('#app')
